@@ -121,7 +121,11 @@
           ◀ 이전달
         </button>
         <div class="text-center">
-          <h2 id="calendar-title" class="text-base font-extrabold text-slate-900">2026년 12월</h2>
+          <button type="button" onclick="openMonthPickerModal()" title="연도·월 빠른 이동"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl hover:bg-slate-100 active:scale-95 transition">
+            <span id="calendar-title" class="text-base font-extrabold text-slate-900">2026년 12월</span>
+            <span class="text-xs text-slate-400">▾</span>
+          </button>
           <p class="text-[11px] text-slate-400">날짜를 눌러 휴가 등록·수정</p>
         </div>
         <button onclick="changeMonth(1)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xs font-bold text-slate-700 transition">
@@ -297,6 +301,36 @@
         <button onclick="closeModal('reset-modal')" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs">취소</button>
         <button onclick="confirmResetLogs()" class="py-2.5 rounded-xl bg-rose-600 text-white font-semibold text-xs">초기화</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 연도·월 빠른 선택 모달 -->
+  <div id="month-picker-modal" onclick="if(event.target===this) closeModal('month-picker-modal')"
+    class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-base text-slate-900">연도 · 월 선택</h3>
+        <button onclick="closeModal('month-picker-modal')" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">1. 연도 선택</label>
+          <select id="picker-year-select" onchange="selectPickerYear(this.value)"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500">
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">2. 월 선택 (클릭 시 즉시 이동)</label>
+          <div id="picker-month-grid" class="grid grid-cols-4 gap-1.5"></div>
+        </div>
+      </div>
+
+      <button type="button" onclick="jumpToToday()"
+        class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+        오늘 날짜로 이동
+      </button>
     </div>
   </div>
 
@@ -527,6 +561,106 @@
     }
 
     /* ==========================================================================
+       2-1. 대한민국 법정 공휴일 및 대체공휴일 데이터 (2025 ~ 2030)
+       ========================================================================== */
+    const FIXED_HOLIDAYS = {
+      '01-01': '신정',
+      '03-01': '삼일절',
+      '05-05': '어린이날',
+      '06-06': '현충일',
+      '08-15': '광복절',
+      '10-03': '개천절',
+      '10-09': '한글날',
+      '12-25': '성탄절'
+    };
+
+    const YEAR_SPECIAL_HOLIDAYS = {
+      2025: {
+        '01-27': '임시공휴일',
+        '01-28': '설날 연휴',
+        '01-29': '설날',
+        '01-30': '설날 연휴',
+        '03-03': '대체공휴일',
+        '05-05': '어린이날·부처님오신날',
+        '05-06': '대체공휴일',
+        '06-03': '대통령선거',
+        '10-05': '추석 연휴',
+        '10-06': '추석',
+        '10-07': '추석 연휴',
+        '10-08': '대체공휴일'
+      },
+      2026: {
+        '02-16': '설날 연휴',
+        '02-17': '설날',
+        '02-18': '설날 연휴',
+        '03-02': '대체공휴일',
+        '05-24': '부처님오신날',
+        '05-25': '대체공휴일',
+        '06-03': '지방선거',
+        '08-17': '대체공휴일',
+        '09-24': '추석 연휴',
+        '09-25': '추석',
+        '09-26': '추석 연휴',
+        '10-05': '대체공휴일'
+      },
+      2027: {
+        '02-06': '설날 연휴',
+        '02-07': '설날',
+        '02-08': '설날 연휴',
+        '02-09': '대체공휴일',
+        '05-13': '부처님오신날',
+        '08-16': '대체공휴일',
+        '09-14': '추석 연휴',
+        '09-15': '추석',
+        '09-16': '추석 연휴',
+        '10-04': '대체공휴일',
+        '10-11': '대체공휴일'
+      },
+      2028: {
+        '01-26': '설날 연휴',
+        '01-27': '설날',
+        '01-28': '설날 연휴',
+        '04-12': '국회의원선거',
+        '05-02': '부처님오신날',
+        '10-02': '추석 연휴',
+        '10-03': '추석·개천절',
+        '10-04': '추석 연휴',
+        '10-05': '대체공휴일'
+      },
+      2029: {
+        '02-12': '설날 연휴',
+        '02-13': '설날',
+        '02-14': '설날 연휴',
+        '05-07': '대체공휴일',
+        '05-20': '부처님오신날',
+        '05-21': '대체공휴일',
+        '09-21': '추석 연휴',
+        '09-22': '추석',
+        '09-23': '추석 연휴',
+        '09-24': '대체공휴일'
+      },
+      2030: {
+        '02-02': '설날 연휴',
+        '02-03': '설날',
+        '02-04': '설날 연휴',
+        '02-05': '대체공휴일',
+        '05-06': '대체공휴일',
+        '05-09': '부처님오신날',
+        '09-11': '추석 연휴',
+        '09-12': '추석',
+        '09-13': '추석 연휴'
+      }
+    };
+
+    function getHolidayName(year, monthIndex, day) {
+      const mmdd = `${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const yearMap = YEAR_SPECIAL_HOLIDAYS[year] || {};
+      if (yearMap[mmdd]) return yearMap[mmdd];
+      if (FIXED_HOLIDAYS[mmdd]) return FIXED_HOLIDAYS[mmdd];
+      return null;
+    }
+
+    /* ==========================================================================
        3. 휴가 항목 수정 · 추가 · 삭제 로직
        ========================================================================== */
     const now = new Date();
@@ -731,6 +865,60 @@
     /* ==========================================================================
        4. 캘린더 월 이동 및 날짜 모달 제어
        ========================================================================== */
+    let pickerSelectedYear = now.getFullYear();
+
+    function openMonthPickerModal() {
+      pickerSelectedYear = viewYear;
+      const yearSelect = document.getElementById('picker-year-select');
+      const startYear = Math.min(2025, viewYear - 2);
+      const endYear = Math.max(2032, viewYear + 3);
+      let optionsHtml = '';
+      for (let y = startYear; y <= endYear; y++) {
+        optionsHtml += `<option value="${y}" ${y === pickerSelectedYear ? 'selected' : ''}>${y}년</option>`;
+      }
+      yearSelect.innerHTML = optionsHtml;
+      renderPickerMonths();
+      document.getElementById('month-picker-modal').classList.remove('hidden');
+    }
+
+    function selectPickerYear(yearVal) {
+      pickerSelectedYear = parseInt(yearVal, 10);
+      renderPickerMonths();
+    }
+
+    function renderPickerMonths() {
+      const grid = document.getElementById('picker-month-grid');
+      let html = '';
+      for (let m = 0; m < 12; m++) {
+        const isCurrent = pickerSelectedYear === viewYear && m === viewMonth;
+        html += `
+          <button type="button" onclick="applyPickedMonth(${m})"
+            class="py-2.5 rounded-xl text-xs font-bold transition ${
+              isCurrent
+                ? 'bg-teal-700 text-white shadow-xs'
+                : 'bg-slate-50 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200/80'
+            }">
+            ${m + 1}월
+          </button>
+        `;
+      }
+      grid.innerHTML = html;
+    }
+
+    function applyPickedMonth(monthIndex) {
+      viewYear = pickerSelectedYear;
+      viewMonth = monthIndex;
+      closeModal('month-picker-modal');
+      renderCalendar();
+    }
+
+    function jumpToToday() {
+      viewYear = now.getFullYear();
+      viewMonth = now.getMonth();
+      closeModal('month-picker-modal');
+      renderCalendar();
+    }
+
     function changeMonth(delta) {
       viewMonth += delta;
       if (viewMonth < 0) {
@@ -745,7 +933,11 @@
 
     function openDayModal(dateKey) {
       selectedDateKey = dateKey;
-      document.getElementById('modal-date-title').textContent = `${dateKey} 휴가 설정`;
+      const [yStr, mStr, dStr] = dateKey.split('-');
+      const holidayName = getHolidayName(parseInt(yStr, 10), parseInt(mStr, 10) - 1, parseInt(dStr, 10));
+      document.getElementById('modal-date-title').innerHTML = holidayName
+        ? `${dateKey} <span class="text-xs font-bold text-rose-600">(${escapeHtml(holidayName)})</span>`
+        : `${dateKey} 휴가 설정`;
 
       const existing = state.records[dateKey];
       const delBtn = document.getElementById('modal-delete-btn');
@@ -1008,7 +1200,7 @@
 
       for (let i = 0; i < firstDay; i++) {
         const emptyCell = document.createElement('div');
-        emptyCell.className = 'min-h-[54px]';
+        emptyCell.className = 'min-h-[60px]';
         grid.appendChild(emptyCell);
       }
 
@@ -1017,17 +1209,29 @@
         const dayOfWeek = (firstDay + d - 1) % 7;
         const isToday = dateKey === todayStr;
         const rec = state.records[dateKey];
+        const holidayName = getHolidayName(viewYear, viewMonth, d);
 
         const cell = document.createElement('button');
         cell.type = 'button';
         cell.onclick = () => openDayModal(dateKey);
-        cell.className = `min-h-[54px] p-1 rounded-xl border flex flex-col justify-between text-left transition active:scale-95 ${
+        cell.className = `min-h-[60px] p-1 rounded-xl border flex flex-col justify-between text-left transition active:scale-95 ${
           isToday
             ? 'border-teal-600 bg-teal-50/40 ring-1 ring-teal-500'
-            : 'border-slate-200/80 bg-white hover:border-teal-400'
+            : holidayName
+              ? 'border-rose-200/80 bg-rose-50/30 hover:border-teal-400'
+              : 'border-slate-200/80 bg-white hover:border-teal-400'
         }`;
 
-        const numColor = dayOfWeek === 0 ? 'text-rose-500' : dayOfWeek === 6 ? 'text-blue-600' : 'text-slate-700';
+        const numColor = (dayOfWeek === 0 || holidayName)
+          ? 'text-rose-500'
+          : dayOfWeek === 6
+            ? 'text-blue-600'
+            : 'text-slate-700';
+
+        const holidayHtml = holidayName
+          ? `<span class="block text-[9px] leading-tight font-semibold text-rose-500 truncate mt-0.5">${escapeHtml(holidayName)}</span>`
+          : '';
+
         let badgeHtml = '';
 
         if (rec) {
@@ -1038,7 +1242,7 @@
             const halfTag = rec.amount === 0.5 ? '(반)' : '';
             const shortName = getShortLabel(typeObj.name);
             badgeHtml = `
-              <span class="w-full block text-[10px] font-bold px-1 py-0.5 rounded text-center truncate ${pal.badge} ${
+              <span class="w-full block text-[10px] font-bold px-1 py-0.5 rounded text-center truncate mt-0.5 ${pal.badge} ${
                 active ? '' : 'opacity-40 line-through'
               }">
                 ${escapeHtml(shortName)}${halfTag}
@@ -1048,7 +1252,10 @@
         }
 
         cell.innerHTML = `
-          <span class="text-[11px] font-bold ${numColor}">${d}</span>
+          <div class="w-full">
+            <span class="block text-[11px] font-bold leading-none ${numColor}">${d}</span>
+            ${holidayHtml}
+          </div>
           ${badgeHtml}
         `;
         grid.appendChild(cell);
