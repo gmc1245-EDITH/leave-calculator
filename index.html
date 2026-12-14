@@ -126,7 +126,7 @@
             <span id="calendar-title" class="text-base font-extrabold text-slate-900">2026년 12월</span>
             <span class="text-xs text-slate-400">▾</span>
           </button>
-          <p class="text-[11px] text-slate-400">날짜를 눌러 휴가 등록·수정</p>
+          <p class="text-[11px] text-slate-400">날짜를 눌러 휴가 · 일정 등록</p>
         </div>
         <button onclick="changeMonth(1)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xs font-bold text-slate-700 transition">
           다음달 ▶
@@ -148,49 +148,74 @@
       <div id="calendar-grid" class="grid grid-cols-7 gap-1"></div>
     </section>
 
-    <!-- 4. 등록된 휴가 사용 내역 리스트 -->
+    <!-- 4. 등록된 휴가 및 일정 내역 리스트 -->
     <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
       <div class="flex items-center justify-between">
-        <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">사용 휴가 내역 (<span id="log-count">0</span>건)</h3>
+        <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">등록 내역 (<span id="log-count">0</span>건)</h3>
       </div>
       <div id="leave-log-list" class="divide-y divide-slate-100"></div>
     </section>
 
   </main>
 
-  <!-- 날짜 클릭 시 휴가 등록/수정 모달 -->
+  <!-- 날짜 클릭 시 휴가·일정 등록/수정 모달 -->
   <div id="day-modal" onclick="if(event.target===this) closeModal('day-modal')"
     class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
-        <h3 id="modal-date-title" class="font-extrabold text-base text-slate-900">2026-12-14 휴가 설정</h3>
+        <h3 id="modal-date-title" class="font-extrabold text-base text-slate-900">2026-12-14 일정 · 휴가 설정</h3>
         <button onclick="closeModal('day-modal')" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
       </div>
 
       <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1.5">휴가 종류</label>
-          <div id="modal-type-grid" class="grid grid-cols-2 gap-2 max-h-44 overflow-y-auto"></div>
-          <p id="modal-disabled-warning" class="hidden text-[11px] text-amber-700 font-medium mt-1.5">
-            * 비활성화(미사용/반납 체크)된 휴가는 선택할 수 없습니다.
-          </p>
+        <!-- 구분 탭 (휴가 등록 / 개인 일정) -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100">
+          <button type="button" id="tab-leave-btn" onclick="switchDayModalMode('leave')"
+            class="py-2 rounded-lg text-xs font-extrabold transition bg-white text-teal-800 shadow-xs">
+            휴가 등록 (일수 차감)
+          </button>
+          <button type="button" id="tab-schedule-btn" onclick="switchDayModalMode('schedule')"
+            class="py-2 rounded-lg text-xs font-bold transition text-slate-500 hover:text-slate-700">
+            개인 일정 (차감 없음)
+          </button>
         </div>
 
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1.5">사용 단위</label>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="selectModalAmount(1)" id="amt-btn-1"
-              class="py-2.5 rounded-xl border text-xs font-bold transition">
-              종일 (1일)
-            </button>
-            <button type="button" onclick="selectModalAmount(0.5)" id="amt-btn-0.5"
-              class="py-2.5 rounded-xl border text-xs font-bold transition">
-              반차 (0.5일)
-            </button>
+        <!-- 휴가 등록 전용 영역 -->
+        <div id="leave-fields-group" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">휴가 종류</label>
+            <div id="modal-type-grid" class="grid grid-cols-2 gap-2 max-h-44 overflow-y-auto"></div>
+            <p id="modal-disabled-warning" class="hidden text-[11px] text-amber-700 font-medium mt-1.5">
+              * 비활성화(미사용/반납 체크)된 휴가는 선택할 수 없습니다.
+            </p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">사용 단위</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="selectModalAmount(1)" id="amt-btn-1"
+                class="py-2.5 rounded-xl border text-xs font-bold transition">
+                종일 (1일)
+              </button>
+              <button type="button" onclick="selectModalAmount(0.5)" id="amt-btn-0.5"
+                class="py-2.5 rounded-xl border text-xs font-bold transition">
+                반차 (0.5일)
+              </button>
+            </div>
           </div>
         </div>
 
-        <div>
+        <!-- 개인 일정 전용 영역 -->
+        <div id="schedule-fields-group" class="hidden space-y-2">
+          <label class="block text-xs font-bold text-slate-600">일정 내용</label>
+          <input type="text" id="modal-schedule-title" onkeydown="if(event.key==='Enter') saveDayLeave()"
+            placeholder="예: 치과 예약, 결혼식, 회식, 가족 모임"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-slate-500 focus:bg-white" />
+          <p class="text-[11px] text-slate-400">* 개인 일정은 잔여 휴가에서 차감되지 않으며, 같은 날 휴가와 함께 등록할 수도 있습니다.</p>
+        </div>
+
+        <!-- 휴가용 메모 -->
+        <div id="leave-memo-group">
           <label class="block text-xs font-bold text-slate-600 mb-1">메모 (선택)</label>
           <input type="text" id="modal-memo" placeholder="예: 병원 진료, 가족 여행, 개인 휴식"
             class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white" />
@@ -198,7 +223,7 @@
       </div>
 
       <div class="flex gap-2 pt-1">
-        <button id="modal-delete-btn" onclick="deleteDayLeave()"
+        <button id="modal-delete-btn" onclick="deleteDayEntry()"
           class="hidden px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs transition">
           삭제
         </button>
@@ -295,8 +320,8 @@
   <div id="reset-modal" onclick="if(event.target===this) closeModal('reset-modal')"
     class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-xs w-full p-5 space-y-4 shadow-xl text-center">
-      <h3 class="font-bold text-base text-slate-900">휴가 사용 기록을 초기화할까요?</h3>
-      <p class="text-xs text-slate-500 leading-relaxed">캘린더에 등록된 모든 휴가 내역이 삭제됩니다.<br>(휴가 항목과 부여 개수는 유지됩니다)</p>
+      <h3 class="font-bold text-base text-slate-900">모든 기록을 초기화할까요?</h3>
+      <p class="text-xs text-slate-500 leading-relaxed">캘린더에 등록된 모든 휴가 및 개인 일정 내역이 삭제됩니다.<br>(휴가 항목과 부여 개수는 유지됩니다)</p>
       <div class="grid grid-cols-2 gap-2">
         <button onclick="closeModal('reset-modal')" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs">취소</button>
         <button onclick="confirmResetLogs()" class="py-2.5 rounded-xl bg-rose-600 text-white font-semibold text-xs">초기화</button>
@@ -522,7 +547,8 @@
 
     let state = {
       leaveTypes: getDefaultLeaveTypes(),
-      records: {}
+      records: {},
+      schedules: {}
     };
 
     function loadState() {
@@ -534,6 +560,7 @@
             state.leaveTypes = parsed.leaveTypes;
           }
           state.records = parsed.records || {};
+          state.schedules = parsed.schedules || {};
         }
       } catch (e) {
         console.error('데이터 불러오기 오류:', e);
@@ -667,6 +694,7 @@
     let viewYear = now.getFullYear();
     let viewMonth = now.getMonth();
     let selectedDateKey = null;
+    let dayModalMode = 'leave';
     let modalSelectedTypeId = null;
     let modalSelectedAmount = 1;
     let newTypeSelectedColor = 'emerald';
@@ -937,30 +965,65 @@
       const holidayName = getHolidayName(parseInt(yStr, 10), parseInt(mStr, 10) - 1, parseInt(dStr, 10));
       document.getElementById('modal-date-title').innerHTML = holidayName
         ? `${dateKey} <span class="text-xs font-bold text-rose-600">(${escapeHtml(holidayName)})</span>`
-        : `${dateKey} 휴가 설정`;
+        : `${dateKey} 일정 · 휴가 설정`;
 
-      const existing = state.records[dateKey];
-      const delBtn = document.getElementById('modal-delete-btn');
+      const existingLeave = state.records[dateKey];
+      const existingSchedule = state.schedules[dateKey];
       const firstActiveType = state.leaveTypes.find(t => isTypeActive(t)) || state.leaveTypes[0];
 
-      if (existing && state.leaveTypes.some(t => t.id === existing.typeId)) {
-        modalSelectedTypeId = existing.typeId;
-        modalSelectedAmount = existing.amount;
-        document.getElementById('modal-memo').value = existing.memo || '';
-        delBtn.classList.remove('hidden');
+      if (existingLeave && state.leaveTypes.some(t => t.id === existingLeave.typeId)) {
+        modalSelectedTypeId = existingLeave.typeId;
+        modalSelectedAmount = existingLeave.amount;
+        document.getElementById('modal-memo').value = existingLeave.memo || '';
       } else {
         modalSelectedTypeId = firstActiveType ? firstActiveType.id : null;
         modalSelectedAmount = 1;
         document.getElementById('modal-memo').value = '';
-        delBtn.classList.add('hidden');
       }
+
+      document.getElementById('modal-schedule-title').value = existingSchedule || '';
 
       const hasInactiveType = state.leaveTypes.some(t => !isTypeActive(t));
       document.getElementById('modal-disabled-warning').classList.toggle('hidden', !hasInactiveType);
 
       renderModalTypeButtons();
       updateModalAmountButtons();
+
+      const initialMode = (!existingLeave && existingSchedule) ? 'schedule' : 'leave';
+      switchDayModalMode(initialMode);
+
       document.getElementById('day-modal').classList.remove('hidden');
+    }
+
+    function switchDayModalMode(mode) {
+      dayModalMode = mode;
+      const tabLeave = document.getElementById('tab-leave-btn');
+      const tabSched = document.getElementById('tab-schedule-btn');
+      const leaveGroup = document.getElementById('leave-fields-group');
+      const leaveMemoGroup = document.getElementById('leave-memo-group');
+      const schedGroup = document.getElementById('schedule-fields-group');
+      const delBtn = document.getElementById('modal-delete-btn');
+
+      if (mode === 'leave') {
+        tabLeave.className = 'py-2 rounded-lg text-xs font-extrabold transition bg-white text-teal-800 shadow-xs';
+        tabSched.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-500 hover:text-slate-700';
+        leaveGroup.classList.remove('hidden');
+        leaveMemoGroup.classList.remove('hidden');
+        schedGroup.classList.add('hidden');
+        const hasLeave = Boolean(selectedDateKey && state.records[selectedDateKey]);
+        delBtn.classList.toggle('hidden', !hasLeave);
+        delBtn.textContent = '휴가 삭제';
+      } else {
+        tabSched.className = 'py-2 rounded-lg text-xs font-extrabold transition bg-white text-slate-900 shadow-xs';
+        tabLeave.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-500 hover:text-slate-700';
+        leaveGroup.classList.add('hidden');
+        leaveMemoGroup.classList.add('hidden');
+        schedGroup.classList.remove('hidden');
+        const hasSched = Boolean(selectedDateKey && state.schedules[selectedDateKey]);
+        delBtn.classList.toggle('hidden', !hasSched);
+        delBtn.textContent = '일정 삭제';
+        setTimeout(() => document.getElementById('modal-schedule-title').focus(), 40);
+      }
     }
 
     function renderModalTypeButtons() {
@@ -1012,7 +1075,24 @@
     }
 
     function saveDayLeave() {
-      if (!selectedDateKey || !modalSelectedTypeId) return;
+      if (!selectedDateKey) return;
+
+      if (dayModalMode === 'schedule') {
+        const title = document.getElementById('modal-schedule-title').value.trim();
+        if (!title) {
+          showToast('개인 일정 내용을 입력해 주세요.');
+          document.getElementById('modal-schedule-title').focus();
+          return;
+        }
+        state.schedules[selectedDateKey] = title;
+        saveState();
+        closeModal('day-modal');
+        renderAll();
+        showToast(`${selectedDateKey} 개인 일정이 저장되었습니다.`);
+        return;
+      }
+
+      if (!modalSelectedTypeId) return;
       const item = state.leaveTypes.find(t => t.id === modalSelectedTypeId);
       if (!item || !isTypeActive(item)) {
         showToast('활성화된 휴가 종류를 선택해 주세요.');
@@ -1032,6 +1112,20 @@
       showToast(`${selectedDateKey} 휴가가 저장되었습니다.`);
     }
 
+    function deleteDayEntry() {
+      if (!selectedDateKey) return;
+      if (dayModalMode === 'schedule') {
+        if (!state.schedules[selectedDateKey]) return;
+        delete state.schedules[selectedDateKey];
+        saveState();
+        closeModal('day-modal');
+        renderAll();
+        showToast('개인 일정이 삭제되었습니다.');
+      } else {
+        deleteDayLeave(selectedDateKey);
+      }
+    }
+
     function deleteDayLeave(targetKey = selectedDateKey) {
       if (!targetKey || !state.records[targetKey]) return;
       delete state.records[targetKey];
@@ -1041,16 +1135,25 @@
       showToast('휴가 기록이 삭제되었습니다.');
     }
 
+    function deleteScheduleEntry(dateKey) {
+      if (!dateKey || !state.schedules[dateKey]) return;
+      delete state.schedules[dateKey];
+      saveState();
+      renderAll();
+      showToast('개인 일정이 삭제되었습니다.');
+    }
+
     function openResetModal() {
       document.getElementById('reset-modal').classList.remove('hidden');
     }
 
     function confirmResetLogs() {
       state.records = {};
+      state.schedules = {};
       saveState();
       closeModal('reset-modal');
       renderAll();
-      showToast('휴가 사용 기록이 초기화되었습니다.');
+      showToast('휴가 및 개인 일정 기록이 초기화되었습니다.');
     }
 
     function closeModal(id) {
@@ -1186,10 +1289,11 @@
       document.getElementById('calendar-title').textContent = `${viewYear}년 ${viewMonth + 1}월`;
 
       const legendEl = document.getElementById('calendar-legend');
-      legendEl.innerHTML = state.leaveTypes.map(item => {
+      const leaveLegendHtml = state.leaveTypes.map(item => {
         const pal = COLOR_PALETTE[item.color] || COLOR_PALETTE.blue;
         return `<span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full ${pal.dot} inline-block"></i>${escapeHtml(item.name)}</span>`;
       }).join('');
+      legendEl.innerHTML = `${leaveLegendHtml}<span class="flex items-center gap-1"><i class="w-2 h-2 rounded-sm bg-slate-600 inline-block"></i>개인일정</span>`;
 
       const grid = document.getElementById('calendar-grid');
       grid.innerHTML = '';
@@ -1200,7 +1304,7 @@
 
       for (let i = 0; i < firstDay; i++) {
         const emptyCell = document.createElement('div');
-        emptyCell.className = 'min-h-[60px]';
+        emptyCell.className = 'min-h-[62px]';
         grid.appendChild(emptyCell);
       }
 
@@ -1209,12 +1313,13 @@
         const dayOfWeek = (firstDay + d - 1) % 7;
         const isToday = dateKey === todayStr;
         const rec = state.records[dateKey];
+        const schedTitle = state.schedules[dateKey];
         const holidayName = getHolidayName(viewYear, viewMonth, d);
 
         const cell = document.createElement('button');
         cell.type = 'button';
         cell.onclick = () => openDayModal(dateKey);
-        cell.className = `min-h-[60px] p-1 rounded-xl border flex flex-col justify-between text-left transition active:scale-95 ${
+        cell.className = `min-h-[62px] p-1 rounded-xl border flex flex-col justify-start gap-1 text-left transition active:scale-95 ${
           isToday
             ? 'border-teal-600 bg-teal-50/40 ring-1 ring-teal-500'
             : holidayName
@@ -1232,7 +1337,15 @@
           ? `<span class="block text-[9px] leading-tight font-semibold text-rose-500 truncate mt-0.5">${escapeHtml(holidayName)}</span>`
           : '';
 
-        let badgeHtml = '';
+        let badgesHtml = '';
+
+        if (schedTitle) {
+          badgesHtml += `
+            <span class="w-full block text-[9.5px] font-bold px-1 py-0.5 rounded text-center truncate bg-slate-700 text-white">
+              ${escapeHtml(schedTitle)}
+            </span>
+          `;
+        }
 
         if (rec) {
           const typeObj = state.leaveTypes.find(t => t.id === rec.typeId);
@@ -1241,8 +1354,8 @@
             const active = isTypeActive(typeObj);
             const halfTag = rec.amount === 0.5 ? '(반)' : '';
             const shortName = getShortLabel(typeObj.name);
-            badgeHtml = `
-              <span class="w-full block text-[10px] font-bold px-1 py-0.5 rounded text-center truncate mt-0.5 ${pal.badge} ${
+            badgesHtml += `
+              <span class="w-full block text-[10px] font-bold px-1 py-0.5 rounded text-center truncate ${pal.badge} ${
                 active ? '' : 'opacity-40 line-through'
               }">
                 ${escapeHtml(shortName)}${halfTag}
@@ -1256,30 +1369,52 @@
             <span class="block text-[11px] font-bold leading-none ${numColor}">${d}</span>
             ${holidayHtml}
           </div>
-          ${badgeHtml}
+          ${badgesHtml ? `<div class="w-full space-y-0.5">${badgesHtml}</div>` : ''}
         `;
         grid.appendChild(cell);
       }
     }
 
     function renderLogList() {
-      const entries = Object.entries(state.records)
+      const leaveItems = Object.entries(state.records)
         .filter(([, rec]) => state.leaveTypes.some(t => t.id === rec.typeId))
-        .sort((a, b) => b[0].localeCompare(a[0]));
+        .map(([dateKey, rec]) => ({ kind: 'leave', dateKey, rec }));
 
-      document.getElementById('log-count').textContent = entries.length;
+      const schedItems = Object.entries(state.schedules)
+        .map(([dateKey, title]) => ({ kind: 'schedule', dateKey, title }));
+
+      const combined = [...leaveItems, ...schedItems].sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+
+      document.getElementById('log-count').textContent = combined.length;
       const listEl = document.getElementById('leave-log-list');
 
-      if (entries.length === 0) {
+      if (combined.length === 0) {
         listEl.innerHTML = `
           <div class="py-6 text-center text-xs text-slate-400">
-            캘린더에서 날짜를 눌러 휴가를 등록해 보세요.
+            캘린더에서 날짜를 눌러 휴가나 개인 일정을 등록해 보세요.
           </div>
         `;
         return;
       }
 
-      listEl.innerHTML = entries.map(([dateKey, rec]) => {
+      listEl.innerHTML = combined.map(entry => {
+        if (entry.kind === 'schedule') {
+          return `
+            <div class="py-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0 flex items-center gap-2 flex-wrap">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-200 text-slate-800">개인일정</span>
+                <span class="text-xs font-bold text-slate-800">${entry.dateKey}</span>
+                <span class="text-xs font-semibold text-slate-700 truncate">· ${escapeHtml(entry.title)}</span>
+              </div>
+              <button type="button" onclick="deleteScheduleEntry('${entry.dateKey}')"
+                class="shrink-0 px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold transition">
+                삭제
+              </button>
+            </div>
+          `;
+        }
+
+        const { dateKey, rec } = entry;
         const typeObj = state.leaveTypes.find(t => t.id === rec.typeId);
         const pal = COLOR_PALETTE[typeObj.color] || COLOR_PALETTE.blue;
         const active = isTypeActive(typeObj);
